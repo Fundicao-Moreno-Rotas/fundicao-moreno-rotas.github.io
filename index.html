@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#c8102e">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
+<link rel="preload" href="logo.png" as="image">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,11 +28,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* tela de escolha */
-#s-pick header{background:var(--red);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 22px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;padding:calc(10px + env(safe-area-inset-top)) 18px 10px;border-bottom:4px solid var(--red)}.brand img{height:40px;width:auto;display:block}
+#s-pick header{background:var(--red);color:#fff;padding:16px 18px 22px}
 #s-pick header small{display:block;font-weight:700;opacity:.85;margin-bottom:6px}
 #s-pick header h1{font-size:clamp(30px,8vw,44px);font-weight:800}
 #s-pick header p{margin:8px 0 0;opacity:.9}
-#s-pick header{position:relative}.lang{position:relative;z-index:2;margin:0 0 10px auto;width:max-content;display:flex;border:2px solid #fff;border-radius:10px;overflow:hidden}.lang button{min-height:36px;border:0;border-radius:0;background:transparent;color:#fff;padding:4px 12px;font-size:15px}.lang button[aria-pressed=true]{background:#fff;color:var(--red)}
+#s-pick header{position:relative}.lang{display:flex;flex:none;border:2px solid var(--red);border-radius:10px;overflow:hidden}.lang button{min-height:36px;border:0;border-radius:0;background:transparent;color:var(--red);padding:4px 12px;font-size:15px}.lang button[aria-pressed=true]{background:var(--red);color:#fff}
 .pw{max-width:900px;margin:0 auto;padding:16px 16px 40px}
 #q{width:100%;min-height:54px;border:2px solid var(--ink);border-radius:12px;padding:10px 14px}
 .grp h3{font-size:15px;color:var(--mut);margin:20px 0 8px}
@@ -97,7 +99,8 @@ dialog::backdrop{background:#0008}
 <body>
 
 <section class="scr" id="s-pick">
- <header><div class="lang" role="group" aria-label="Idioma / Idioma"><button data-l="pt" aria-pressed="true">PT</button><button data-l="es" aria-pressed="false">ES</button></div><small data-t="Fundição Moreno · Bem-vindo">Fundição Moreno · Bem-vindo</small><h1 data-t="Para onde você vai?">Para onde você vai?</h1><p data-t="Escolha o local informado na portaria. O mapa vai te guiar até lá.">Escolha o local informado na portaria. O mapa vai te guiar até lá.</p></header>
+ <div class="brand"><img src="logo.png" alt="Moreno Fundição"><div class="lang" role="group" aria-label="Idioma / Idioma"><button data-l="pt" aria-pressed="true">PT</button><button data-l="es" aria-pressed="false">ES</button></div></div>
+ <header><small data-t="Bem-vindo, motorista">Bem-vindo, motorista</small><h1 data-t="Para onde você vai?">Para onde você vai?</h1><p data-t="Escolha o local informado na portaria. O mapa vai te guiar até lá.">Escolha o local informado na portaria. O mapa vai te guiar até lá.</p></header>
  <div class="pw">
   <input id="q" type="search" placeholder="Buscar: número ou nome (ex.: 12, expedição)" data-tp="Buscar: número ou nome (ex.: 12, expedição)" aria-label="Buscar destino">
   <div id="groups"></div>
@@ -162,7 +165,7 @@ const IMG='mapa.jpg';
 
 let LANG='pt';try{LANG=localStorage.getItem('moreno-lang')==='es'?'es':'pt'}catch(e){}
 const ES={
-'Fundição Moreno · Bem-vindo':'Fundição Moreno · Bienvenido','Para onde você vai?':'¿A dónde va?',
+'Bem-vindo, motorista':'Bienvenido, conductor','Para onde você vai?':'¿A dónde va?',
 'Escolha o local informado na portaria. O mapa vai te guiar até lá.':'Elija el lugar indicado en la portería. El mapa lo guiará hasta allí.',
 'Buscar: número ou nome (ex.: 12, expedição)':'Buscar: número o nombre (ej.: 12, expedição)','Nenhum local encontrado.':'Ningún lugar encontrado.',
 'Pátio e prédios da frente':'Patio y edificios del frente','Lado norte':'Lado norte','Gases':'Gases','Lado oeste':'Lado oeste','Lado sul':'Lado sur',
