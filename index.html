@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rotas Moreno">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Rota do motorista – Fundição Moreno</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -51,6 +58,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fab{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
 .fab button{width:52px;height:52px;padding:0;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px #0006;font-size:22px}
 .fab button.act{background:#1a73e8;color:#fff}
+@media (max-height:450px){.fab{flex-direction:row;bottom:8px}.fab button{width:42px;height:42px;font-size:18px}.bar{padding-top:6px;padding-bottom:6px}.bar .ic{width:40px;height:40px;font-size:20px}}
 .msg{position:absolute;left:12px;right:76px;bottom:12px;background:#fff;border-radius:12px;padding:10px 12px;font-size:14px;box-shadow:0 2px 8px #0006;display:none}
 .bot{background:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;z-index:2}
 .bot .d{flex:1}
@@ -92,7 +100,7 @@ dialog::backdrop{background:#0008}
  <div class="pw">
   <input id="q" type="search" placeholder="Buscar: número ou nome (ex.: 12, expedição)" aria-label="Buscar destino">
   <div id="groups"></div>
-  <div class="foot"><a href="#admin">Área administrativa</a></div>
+  
  </div>
 </section>
 
@@ -100,7 +108,7 @@ dialog::backdrop{background:#0008}
  <div class="bar" id="bar"><div class="ic" id="bic">↑</div><div class="tx" id="btx">Buscando sua localização…</div></div>
  <div class="vp" id="vp"><div class="inner"><img id="mimg" alt="Mapa aéreo da Fundição Moreno"><svg viewBox="0 0 1600 1216"><polyline class="halo" id="rh"/><polyline class="done" id="rd"/><polyline class="todo" id="rt"/><g id="pin"></g><g id="me" style="display:none"><circle id="acc" fill="#1a73e8" fill-opacity=".15" stroke="#1a73e8" stroke-opacity=".4"/><g id="meg"><path id="hd" d="M0-26 L11 -8 L-11 -8Z" fill="#1a73e8" style="display:none"/><circle r="12" fill="#1a73e8" stroke="#fff" stroke-width="5"/></g></g></svg></div>
   <div class="msg" id="msg"></div>
-  <div class="fab"><button id="bfol" class="act" aria-label="Seguir minha posição">◎</button><button id="bfit" aria-label="Ver mapa inteiro">⤢</button><button id="bst" aria-label="Ver passo a passo">☰</button></div>
+  <div class="fab"><button id="bfol" class="act" aria-label="Seguir minha posição">◎</button><button id="bfit" aria-label="Ver mapa inteiro">⤢</button><button id="bvoz" aria-label="Ligar ou desligar a voz">🔊</button><button id="bst" aria-label="Ver passo a passo">☰</button></div>
  </div>
  <div class="bot"><div class="d"><b id="dnm"></b><span id="dsub">Siga a linha vermelha</span></div><div class="km" id="dkm"></div><button id="bout" aria-label="Trocar destino">✕</button></div>
  <dialog id="dlg"><h2 id="dlgt" style="font-size:22px"></h2><ol class="steps" id="dsteps"></ol>
@@ -261,8 +269,8 @@ function Viewer(vp,onTap){
 // ---- telas ----
 const show=id=>document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
 function list(f=''){
- const t=f.trim().toLowerCase(),gs={};
- D.filter(d=>!t||(d.lb+' '+d.nm).toLowerCase().includes(t)).forEach(d=>(gs[d.g]=gs[d.g]||[]).push(d));
+ const nz=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),t=nz(f.trim()),gs={};
+ D.filter(d=>!t||nz(d.lb+' '+d.nm+' '+d.g).includes(t)).forEach(d=>(gs[d.g]=gs[d.g]||[]).push(d));
  $('groups').innerHTML=Object.entries(gs).map(([g,a])=>`<div class="grp"><h3>${esc(g)}</h3><div class="dl">${a.map(d=>`<button data-d="${d.id}"><span class="n">${esc(d.lb)}</span>${esc(d.nm)}</button>`).join('')}</div></div>`).join('')||'<p>Nenhum local encontrado.</p>';
 }
 $('q').addEventListener('input',e=>list(e.target.value));
@@ -270,7 +278,7 @@ $('groups').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if
 
 // ---- navegação ----
 const NV=Viewer($('vp'));let follow=true,watch=null,lock=null,sim=null,R=null,DEST=null,lastFix=null;
-NV.onMove=()=>{follow=false;$('bfol').classList.remove('act')};
+NV.onMove=()=>{follow=false;$('bfol').classList.remove('act');clearTimeout(idleT);idleT=setTimeout(()=>{if(lastFix&&$('s-nav').classList.contains('on')){follow=true;$('bfol').classList.add('act');NV.center(lastFix[0],lastFix[1],followS())}},10000)};
 NV.onScale=s=>{$('acc').setAttribute('stroke-width',2/s);$('meg').setAttribute('transform',`translate(${meXY[0]},${meXY[1]}) scale(${1/s}) rotate(${meHd})`);$('pin').firstElementChild&&$('pin').firstElementChild.setAttribute('transform',`translate(${pinXY[0]},${pinXY[1]}) scale(${.55/s})`)};
 let meXY=[0,0],meHd=0,pinXY=[0,0];
 const pl=a=>a.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
@@ -279,19 +287,19 @@ function project(P,C,x,y){let best={d:1e9,along:0,i:0,q:P[0]};for(let i=0;i<P.le
 const followS=()=>{const w=$('vp').clientWidth,m=GEO?GEO.mpp:.45;return Math.min(3,Math.max(.25,w/(240/m)))};// ~240 m na largura da tela
 function startNav(id){
  const d=byId[id];if(!d){stopNav();show('s-pick');return}
- DEST=d;const r=routeOf(d);const P=r.p.map(px);R={P,C:cum(P),steps:r.steps.map(s=>({...s}))};R.steps.forEach(s=>s.at=R.C[Math.min(s.i,P.length-1)]);
+ DEST=d;maxAlong=0;offCount=0;arrived=false;lastSpoken='';lastFixT=0;const r=routeOf(d);const P=r.p.map(px);R={P,C:cum(P),steps:r.steps.map(s=>({...s}))};R.steps.forEach(s=>s.at=R.C[Math.min(s.i,P.length-1)]);
  show('s-nav');$('dnm').textContent=`${d.lb} – ${d.nm}`;
  $('rh').setAttribute('points',pl(P));$('rt').setAttribute('points',pl(P));$('rd').setAttribute('points','');
  pinXY=P[P.length-1];$('pin').innerHTML=`<g><path d="M0 0 C-14 -22 -34 -36 -34 -62 A34 34 0 1 1 34 -62 C34 -36 14 -22 0 0Z" fill="#c8102e" stroke="#fff" stroke-width="6"/><circle cy="-62" r="12" fill="#fff"/></g>`;
  $('dlgt').textContent=`${d.lb} – ${d.nm}`;
  lastFix=null;requestAnimationFrame(()=>{if(lastFix)return;NV.fit();setBar('↑',R.steps[0].t);$('dkm').textContent='';renderSteps(0)});
- follow=true;$('bfol').classList.add('act');
+ follow=true;$('bfol').classList.add('act');say(R.steps[0].t);
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>lock=l).catch(()=>{})}catch(e){}
  if(!GEO){note('GPS ainda não configurado: siga a linha vermelha e o passo a passo (☰).');return}
  if(!navigator.geolocation){note('Este celular não informa a localização. Siga a linha vermelha.');return}
  setBar('⌖','Buscando sua localização…');
  watch=navigator.geolocation.watchPosition(p=>fix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.heading,p.coords.speed),
-  e=>{if(e.code!==1&&lastFix)return;note(e.code===1?'Permita o acesso à localização para ser guiado. Enquanto isso, siga a linha vermelha.':'Não foi possível obter sua localização agora. Siga a linha vermelha.');if(!lastFix)setBar('↑',R.steps[0].t)},
+  e=>{if(e.code!==1&&lastFix)return;note(e.code===1?'Localização bloqueada. Toque no ícone ao lado do endereço (ou em Ajustes do celular) e permita a Localização para este site. Enquanto isso, siga a linha vermelha.':'Não foi possível obter sua localização agora. Siga a linha vermelha.');if(!lastFix)setBar('↑',R.steps[0].t)},
   {enableHighAccuracy:true,maximumAge:2000,timeout:20000});
 }
 function stopNav(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;if(sim){clearInterval(sim);sim=null}try{lock&&lock.release()}catch(e){}lock=null;note('')}
@@ -299,27 +307,45 @@ function note(t){$('msg').textContent=t;$('msg').style.display=t?'block':'none'}
 function setBar(ic,t,cls=''){$('bic').textContent=ic;$('btx').textContent=t;$('bar').className='bar '+cls}
 function renderSteps(k){$('dsteps').innerHTML=R.steps.map((s,i)=>`<li class="${i===k?'cur':''}">${esc(s.t)}</li>`).join('')}
 const fmt=m=>m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+let maxAlong=0,offCount=0,lastSpoken='',lastFixT=0,arrived=false,voice=true;
+try{voice=localStorage.getItem('moreno-voz')!=='0'}catch(e){}
+function say(t){if(!voice||!window.speechSynthesis||t===lastSpoken)return;lastSpoken=t;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\((\w+)\)/g,'$1').replace(/–/g,','));u.lang='pt-BR';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
+function projectNear(P,C,x,y,prev){ // prefere trechos perto de onde o motorista já estava (evita "pular" para outra parte da rota)
+ const m=GEO?GEO.mpp:.5,lo=prev-60/m,hi=prev+150/m;let best=null;
+ for(let i=0;i<P.length-1;i++){if(C[i+1]<lo||C[i]>hi)continue;const[ax,ay]=P[i],[bx,by]=P[i+1],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;let t=((x-ax)*dx+(y-ay)*dy)/L;t=Math.max(0,Math.min(1,t));const qx=ax+t*dx,qy=ay+t*dy,d=Math.hypot(x-qx,y-qy);if(!best||d<best.d)best={d,along:C[i]+t*Math.sqrt(L),i,q:[qx,qy]}}
+ const g=project(P,C,x,y);return(!best||best.d*m>40&&g.d<best.d)?g:best;
+}
 function fix(lat,lng,acc,hd,spd){
- const[x,y]=GEO.toPx(lat,lng);lastFix=[x,y];
+ const[x,y]=GEO.toPx(lat,lng);lastFix=[x,y];lastFixT=Date.now();
  meXY=[x,y];if(hd!=null&&!isNaN(hd)&&spd>1){meHd=hd;$('hd').style.display=''}
  $('me').style.display='';$('acc').setAttribute('cx',x);$('acc').setAttribute('cy',y);$('acc').setAttribute('r',Math.max(4,(acc||10)/GEO.mpp));
  const m=GEO.mpp,off=x<-200||y<-200||x>W+200||y>H+200;
  if(off){setBar('↑','Você ainda não está na empresa. Entre pela portaria.');$('dkm').textContent='';NV.onScale(NV.s);if(follow)NV.fit();return}
- note('');
- const pr=project(R.P,R.C,x,y),total=R.C[R.C.length-1],rem=(total-pr.along)*m,dist=pr.d*m;
- $('rd').setAttribute('points',pl([...R.P.slice(0,pr.i+1),pr.q]));$('rt').setAttribute('points',pl([pr.q,...R.P.slice(pr.i+1)]));
+ note(acc>40?'Sinal de GPS fraco ('+Math.round(acc)+' m). Siga a linha vermelha e as placas.':'');
+ const pr=projectNear(R.P,R.C,x,y,maxAlong),total=R.C[R.C.length-1],rem=(total-pr.along)*m,dist=pr.d*m;
+ if(dist<35)maxAlong=Math.max(maxAlong,pr.along);
+ // a parte já percorrida some: desenha só o que falta
+ const left=pl([pr.q,...R.P.slice(pr.i+1)]);$('rd').setAttribute('points','');$('rt').setAttribute('points',left);$('rh').setAttribute('points',left);
  $('dkm').textContent=fmt(rem);
  let k=0;R.steps.forEach((s,i)=>{if(s.at*m<=pr.along*m+40)k=i});
- if(rem<25||Math.hypot(x-pinXY[0],y-pinXY[1])*m<25){setBar('✓',`Você chegou: ${DEST.lb} – ${DEST.nm}`,'ok');$('dsub').textContent='Chegou ao destino'}
- else if(dist>Math.max(35,(acc||0)*1.2)){setBar('!','Você saiu da rota. Volte para a linha vermelha.','off');$('dsub').textContent='Fora da rota'}
- else{const nx=R.steps[k];setBar(k===R.steps.length-1?'⚑':'↑',nx.t);$('dsub').textContent='Siga a linha vermelha'}
+ offCount=dist>Math.max(35,(acc||0)*1.2)?offCount+1:0;
+ if(arrived||rem<25||Math.hypot(x-pinXY[0],y-pinXY[1])*m<25){arrived=true;const t=`Você chegou: ${DEST.lb} – ${DEST.nm}`;setBar('✓',t,'ok');$('dsub').textContent='Chegou ao destino';$('dkm').textContent='';$('rt').setAttribute('points','');$('rh').setAttribute('points','');say('Você chegou. '+DEST.nm)}
+ else if(offCount>=2){setBar('!','Você saiu da rota. Volte para a linha vermelha.','off');$('dsub').textContent='Fora da rota';say('Você saiu da rota. Volte para a linha vermelha.')}
+ else if((maxAlong-pr.along)*m>40){setBar('↺','Sentido contrário. Retorne e siga a linha vermelha.','off');$('dsub').textContent='Sentido contrário';say('Sentido contrário. Retorne.')}
+ else{const nx=R.steps[k];setBar(k===R.steps.length-1?'⚑':'↑',nx.t);$('dsub').textContent='Siga a linha vermelha';say(nx.t)}
  renderSteps(k);
  if(follow)NV.center(x,y,Math.max(NV.s,followS()));else NV.onScale(NV.s);
 }
+// sem sinal: avisa se o GPS parar de responder
+setInterval(()=>{if(watch!=null&&lastFixT&&Date.now()-lastFixT>20000)note('Sem sinal de GPS no momento. Siga a linha vermelha e as placas.')},5000);
+// volta a seguir o motorista sozinho 10 s depois que ele mexe no mapa
+let idleT=null;
 $('bfol').addEventListener('click',()=>{follow=true;$('bfol').classList.add('act');if(lastFix)NV.center(lastFix[0],lastFix[1],followS());else NV.fit()});
 $('bfit').addEventListener('click',()=>{follow=false;$('bfol').classList.remove('act');NV.fit()});
+const vz=()=>{$('bvoz').textContent=voice?'🔊':'🔇';$('bvoz').classList.toggle('act',voice)};vz();$('bvoz').addEventListener('click',()=>{voice=!voice;try{localStorage.setItem('moreno-voz',voice?'1':'0')}catch(e){}vz();if(voice){lastSpoken='';say('Voz ligada')}else try{speechSynthesis.cancel()}catch(e){}});
 $('bst').addEventListener('click',()=>$('dlg').showModal());$('dclose').addEventListener('click',()=>$('dlg').close());
 $('bout').addEventListener('click',()=>{location.hash=''});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&watch!=null)try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>lock=l).catch(()=>{})}catch(e){}});
 addEventListener('resize',()=>{if($('s-nav').classList.contains('on')&&!follow)NV.fit()});
 
 // ---- administração ----
@@ -371,5 +397,6 @@ function route(){const h=location.hash.slice(1);stopNav();
 addEventListener('hashchange',route);list();route();
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
